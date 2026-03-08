@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BERI · Dashboard & Analytics</title>
+    <!-- Font Awesome (BERI style) -->
+      <link rel="icon" type="image/png" href="logo.jpg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* === BERI design system — consistent with case study pages === */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --deep: #0B1120; --indigo: #2A3A6B; --electric: #4466EE; --teal: #0BC5B0;
+            --coral: #FF6B4A; --light-bg: #F4F7FD; --glass: rgba(255,255,255,0.85);
+            --card-bg: rgba(255,255,255,0.95); --shadow-heavy: 0 30px 50px -20px rgba(0,20,40,0.3);
+            --border-radius-card: 40px; --border-radius-element: 100px; --transition: all 0.35s cubic-bezier(0.15,0.85,0.35,1);
+            --success-green: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--light-bg); color: #152238; line-height: 1.5;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4 { font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+        h1 { font-size: clamp(2.8rem, 8vw, 5rem); background: linear-gradient(145deg, var(--deep), var(--electric)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1.2rem;}
+        h2 { font-size: clamp(2.2rem, 5vw, 3.5rem); color: var(--deep); }
+
+        .container { width: 90%; max-width: 1300px; margin: 0 auto; padding: 0 20px; }
+        section { padding: 100px 0; position: relative; }
+
+         /* --- header & logo (exactly as before) --- */
+        header { position: fixed; width: 100%; top: 20px; left: 0; z-index: 1000; transition: var(--transition); }
+        .header-container {
+            background: rgba(255,255,255,0.75); backdrop-filter: blur(16px) saturate(180%);
+            border-radius: 70px; padding: 10px 30px; margin: 0 auto; width: 90%; max-width: 1300px;
+            border: 1px solid rgba(255,255,255,0.7); box-shadow: 0 15px 35px -15px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 15px; text-decoration: none; }
+        .logo-img-wrapper {
+            width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--electric), var(--coral));
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 20px -5px rgba(68,102,238,0.5), 0 0 0 3px white;
+            transition: var(--transition); overflow: hidden;
+        }
+        .logo-img-wrapper img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+        .logo-icon-fallback { font-size: 2.2rem; color: white; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.2)); }
+        .logo-text { font-size: 2.3rem; font-weight: 800; background: linear-gradient(145deg, var(--deep), var(--electric)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
+        .logo-text span { color: var(--coral); background: none; -webkit-text-fill-color: var(--coral); }
+
+        .nav-links { display: flex; gap: 45px; list-style: none; align-items: center; }
+        .nav-links li { position: relative; }
+        .nav-links a { font-weight: 600; color: var(--deep); position: relative; padding: 5px 0; text-decoration: none; display: flex; align-items: center; gap: 5px; }
+        .nav-links a i { font-size: 0.8rem; transition: transform 0.2s; }
+        .nav-links a:hover i { transform: rotate(180deg); }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 3px;
+            background: linear-gradient(90deg, var(--coral), var(--teal)); transition: 0.3s; border-radius: 6px;
+        }
+        .nav-links a:hover::after { width: 100%; }
+
+        /* Dropdown Menu Styles */
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: white;
+            border-radius: 30px;
+            padding: 20px 25px;
+            width: 220px;
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.8);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 100;
+            border: 1px solid rgba(255,255,255,0.9);
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.98);
+        }
+
+        .nav-links li:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(20px);
+        }
+
+        .dropdown-menu::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 10px solid white;
+        }
+
+        .dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: var(--deep);
+            border-radius: 20px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .dropdown-menu a i {
+            width: 24px;
+            font-size: 1.2rem;
+            color: var(--electric);
+            transition: all 0.2s;
+        }
+
+        .dropdown-menu a:hover {
+            background: linear-gradient(90deg, rgba(68,102,238,0.1), rgba(11,197,176,0.1));
+            transform: translateX(5px);
+        }
+
+        .dropdown-menu a:hover i {
+            color: var(--coral);
+            transform: scale(1.1);
+        }
+
+        .dropdown-menu a:hover::after {
+            display: none;
+        }
+
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 2.2rem; color: var(--deep); cursor: pointer; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 40px;
+            background: var(--electric); color: white; border-radius: var(--border-radius-element);
+            font-weight: 700; font-size: 1rem; border: none; cursor: pointer;
+            transition: var(--transition); box-shadow: 0 15px 25px -8px var(--electric);
+            text-decoration: none;
+        }
+        .btn:hover { background: #2A4FD0; transform: scale(1.02) translateY(-2px); }
+        .btn-outline { background: transparent; border: 2px solid var(--deep); color: var(--deep); box-shadow: none; }
+        .btn-outline:hover { background: var(--deep); color: white; }
+
+        /* ===== PAGE SPECIFIC ===== */
+        .page-header {
+            padding-top: 180px; background: radial-gradient(ellipse at 70% 30%, #E0E9FF, #D5F0EC);
+        }
+        .page-header .container { display: flex; align-items: center; gap: 60px; flex-wrap: wrap; }
+        .page-header-left { flex: 1.2; }
+        .page-header-left .pill-badge {
+            display: inline-block; background: white; padding: 8px 28px; border-radius: 60px;
+            font-weight: 600; color: var(--electric); margin-bottom: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid rgba(68,102,238,0.2);
+        }
+        .page-header-left h1 { font-size: clamp(2.5rem,6vw,4.2rem); margin-bottom: 0.5rem; }
+        .page-header-left .subhead { font-size: 1.4rem; color: #2A3A6B; max-width: 600px; margin-bottom: 2rem; }
+        .page-header-right {
+            flex: 0.9; background: white; border-radius: 60px; padding: 30px;
+            box-shadow: var(--shadow-heavy); border: 2px solid white;
+            display: flex; align-items: center; justify-content: center;
+            min-height: 260px;
+            background-image: radial-gradient(circle at 30% 40%, #bdd3eb 0%, transparent 30%);
+        }
+        /* Hero image styling */
+        .hero-image {
+            width: 100%;
+            height: auto;
+            max-height: 320px;
+            object-fit: contain;
+            border-radius: 40px;
+            filter: drop-shadow(0 15px 20px rgba(0,20,40,0.2));
+            transition: transform 0.4s ease;
+        }
+        .hero-image:hover {
+            transform: scale(1.02);
+        }
+
+        .sticky-tabs {
+            background: white; border-bottom: 1px solid #eef2f6; padding: 0.8rem 2rem;
+            display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; justify-content: space-between;
+            position: sticky; top: 90px; z-index: 45; box-shadow: 0 6px 10px -8px rgba(0,0,0,0.05);
+        }
+        .tabs-wrapper { display: flex; gap: 1.8rem; }
+        .tab-link {
+            background: none; border: none; font-weight: 600; font-size: 1rem; color: #4b5870;
+            cursor: pointer; padding: 0.2rem 0; border-bottom: 2px solid transparent; transition: 0.15s;
+        }
+        .tab-link:hover { color: var(--deep); border-bottom-color: var(--electric); }
+
+        .pill-container { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0; }
+        .pill {
+            background: #EAF0FE; color: var(--electric); font-weight: 600; padding: 8px 24px;
+            border-radius: 60px; font-size: 0.9rem; border: 1px solid #BAC8F0;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+        .icon-card {
+            background: white; border-radius: 40px; padding: 30px; box-shadow: var(--shadow-heavy);
+            border-left: 6px solid var(--coral);
+        }
+        .icon-card i { font-size: 2.8rem; background: linear-gradient(145deg, var(--electric), var(--teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+
+        .offerings-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px;
+        }
+        .offering-card {
+            background: white; border-radius: 40px; padding: 30px; box-shadow: var(--shadow-heavy);
+            border-left: 6px solid var(--teal);
+        }
+        .offering-card h3 { font-size: 1.5rem; margin-bottom: 1.2rem; color: var(--deep); }
+        .feature-list { list-style: none; }
+        .feature-list li { display: flex; gap: 0.6rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #2d3f58; }
+        .feature-list li::before { content: "●"; color: var(--electric); font-weight: bold; }
+
+        .trust-row {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 2rem; margin: 2rem 0 1rem;
+        }
+        .trust-item {
+            font-size: 1rem; font-weight: 600; color: var(--deep); background: #EAF0FE;
+            padding: 0.4rem 1.2rem; border-radius: 40px;
+        }
+
+        .why-list {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem 2rem; margin-top: 2rem;
+        }
+        .why-list li { display: flex; align-items: center; gap: 0.7rem; font-size: 1.1rem; }
+
+        /* Case study image styling */
+        .case-cards { display: flex; flex-direction: column; gap: 2rem; }
+        .case-card {
+            background: white; border-radius: 40px; padding: 30px; box-shadow: var(--shadow-heavy);
+            display: flex; flex-wrap: wrap; gap: 2rem; border: 1px solid rgba(255,255,255,0.2);
+            align-items: center;
+        }
+        .case-image {
+            width: 200px; 
+            height: 140px; 
+            border-radius: 30px; 
+            background: linear-gradient(145deg, var(--teal), var(--electric));
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            overflow: hidden;
+            box-shadow: 0 15px 25px -8px rgba(68,102,238,0.4);
+        }
+        .case-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .case-card:hover .case-image img {
+            transform: scale(1.05);
+        }
+        .case-content { flex: 1; }
+        .case-content h3 { font-size: 1.8rem; margin-bottom: 0.75rem; }
+        .case-client { font-weight: 600; color: var(--coral); margin: 0.5rem 0; }
+
+        .faq-item { border-bottom: 1px solid #dde3ed; padding: 1.2rem 0; }
+        .faq-question {
+            display: flex; justify-content: space-between; align-items: center; font-weight: 700;
+            font-size: 1.2rem; cursor: pointer; color: var(--deep);
+        }
+        .faq-question::after { content: "▼"; font-size: 0.9rem; transition: transform 0.2s; color: var(--electric); }
+        .faq-item.open .faq-question::after { transform: rotate(180deg); }
+        .faq-answer { padding-top: 1rem; color: #2d425b; display: none; }
+        .faq-item.open .faq-answer { display: block; }
+
+  #contact { padding-bottom: 150px; background: white; }
+        .contact-row { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; background: white; border-radius: 90px; padding: 70px; box-shadow: var(--shadow-heavy); }
+        .contact-info-large h2 { font-size: 2.8rem; }
+        .contact-detail { display: flex; align-items: center; gap: 25px; margin: 40px 0; }
+        .contact-detail i { width: 70px; height: 70px; background: var(--electric); color: white; border-radius: 40px; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+        .social-links-broad { display: flex; gap: 15px; }
+        .social-links-broad a { width: 60px; height: 60px; background: var(--light-bg); border-radius: 40px; display: flex; align-items: center; justify-content: center; color: var(--electric); font-size: 1.8rem; transition: var(--transition); text-decoration: none; }
+        .social-links-broad a:hover { background: var(--coral); color: white; transform: scale(1.1); }
+        .contact-form-card { background: var(--light-bg); border-radius: 70px; padding: 50px; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { font-weight: 700; margin-bottom: 12px; display: block; }
+        .form-control { width: 100%; padding: 18px 25px; border: 2px solid white; border-radius: 60px; font-family: inherit; background: white; transition: var(--transition); }
+        .form-control:focus { border-color: var(--electric); outline: none; box-shadow: 0 0 0 7px rgba(68,102,238,0.1); }
+
+        footer { background: #0C1629; color: white; padding: 90px 0 30px; border-radius: 60px 60px 0 0; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+        .footer-logo-bottom { font-size: 2.8rem; font-weight: 800; background: linear-gradient(145deg, #BAC9E5, white); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 15px; text-decoration: none; }
+        .footer-links a { color: #A7BCE0; display: block; margin-bottom: 12px; font-weight: 400; text-decoration: none; }
+        .footer-links a:hover { color: var(--coral); transform: translateX(5px); }
+        .copyright { border-top-color: rgba(255,255,255,0.1); padding-top: 40px; }
+        
+        
+        
+        @media (max-width: 1100px) {
+            .hero .container { flex-direction: column; }
+            .about-grid { grid-template-columns: 1fr; }
+            .solution-card { grid-template-columns: 1fr; }
+            .solution-graphic { border-radius: 0 0 60px 60px; }
+            .contact-row { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .pricing-card.popular { transform: scale(1); }
+            .pricing-card.popular:hover { transform: translateY(-15px); }
+        }
+       @media (max-width: 768px) {
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 90px;
+        left: 5%;
+        width: 90%;
+        max-height: 80vh;        /* limits height to 80% of viewport */
+        overflow-y: auto;        /* adds vertical scroll if content overflows */
+        background: white;
+        padding: 30px;
+        border-radius: 40px;
+        box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+        z-index: 999;
+    }
+
+    .nav-links.active {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nav-links li {
+        width: 100%;
+    }
+
+    .dropdown-menu {
+        position: static;
+        transform: none;
+        width: 100%;
+        margin-top: 10px;
+        opacity: 1;
+        visibility: visible;
+        box-shadow: none;
+        padding: 15px;
+        background: var(--light-bg);
+    }
+
+    .dropdown-menu::before {
+        display: none;
+    }
+
+    .nav-links li:hover .dropdown-menu {
+        transform: none;
+    }
+
+    /* scrollbar styling (optional) */
+    .nav-links::-webkit-scrollbar {
+        width: 6px;
+    }
+    .nav-links::-webkit-scrollbar-thumb {
+        background: var(--electric);
+        border-radius: 3px;
+    }
+
+    .mobile-menu-btn {
+        display: block;
+    }
+}
+
+
+        .typing-indicator {
+            display: flex; gap: 5px; padding: 12px 18px; background: #EAF0FE;
+            border-radius: 30px; border-bottom-left-radius: 8px; max-width: 70px;
+            align-self: flex-start;
+        }
+        .typing-indicator span {
+            width: 8px; height: 8px; background: var(--electric); border-radius: 50%;
+            animation: blink 1.4s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+
+        @media (max-width: 1000px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .page-header .container { flex-direction: column; }
+            .contact-row { grid-template-columns: 1fr; }
+            .why-list { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; position: absolute; top: 90px; left: 5%; width: 90%; background: white; padding: 30px; border-radius: 40px; box-shadow: 0 20px 30px rgba(0,0,0,0.2); flex-direction: column; }
+            .nav-links.active { display: flex; }
+            .mobile-menu-btn { display: block; }
+            .chatbot-panel { width: 320px; }
+            .case-card { flex-direction: column; align-items: flex-start; }
+            .case-image { width: 100%; height: 180px; }
+        }
+
+        /* thank you modal (attractive, animated, interesting) */
+        .thankyou-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 30, 45, 0.6);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .thankyou-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .thankyou-card {
+            background: white;
+            max-width: 460px;
+            width: 90%;
+            padding: 2.5rem 2rem;
+            border-radius: 60px 60px 60px 20px;
+            box-shadow: 0 40px 70px -10px #08212e, 0 0 0 1px rgba(255,255,255,0.7) inset;
+            text-align: center;
+            transform: scale(0.8) translateY(20px);
+            transition: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+            border: 4px solid rgba(255,255,255,0.8);
+        }
+
+        .show .thankyou-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .thankyou-icon {
+            width: 90px;
+            height: 90px;
+            background: #fc8e72;
+            background: linear-gradient(135deg, #179f87, #0e7b6b);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 3rem;
+            color: white;
+            box-shadow: 0 14px 18px -8px #0c463a, 0 0 0 6px rgba(255,255,255,0.4);
+            animation: float 3s infinite alternate ease-in-out;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-7px); }
+        }
+
+        .thankyou-card h2 {
+            font-size: 2.1rem;
+            font-weight: 700;
+            background: linear-gradient(120deg, #16445f, #21658b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .thankyou-card p {
+            font-size: 1.1rem;
+            color: #1d3a4e;
+            margin-bottom: 1.8rem;
+            font-weight: 400;
+            background: rgba(38, 115, 145, 0.05);
+            padding: 0.8rem;
+            border-radius: 60px;
+        }
+
+        .thankyou-card p i {
+            color: #18856e;
+            margin: 0 4px;
+        }
+
+        .specialist-badge {
+            display: inline-block;
+            background: #fc8e72;
+            color: white;
+            padding: 0.5rem 2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 6px 0 #0b2c39;
+            margin-bottom: 1.6rem;
+            border: 1px solid #9ad0ea;
+        }
+
+        .thankyou-close {
+            background: white;
+            border: 2px solid #21688b;
+            color: blue;
+            border-radius: 60px;
+            padding: 0.8rem 2.2rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 2px solid #1a5d82;
+            box-shadow: 0 8px 12px -10px black;
+        }
+
+        .thankyou-close:hover {
+            background: blue;
+            color: white;
+            border-color: white;
+        }
+
+
+    </style>
+</head>
+<body>
+
+<!-- BERI header (identical to case study pages) -->
+<header>
+        <div class="header-container">
+            <a href="#home" class="logo">
+                <span class="logo-img-wrapper"><img src="logo.jpg" alt="BERI" onerror="this.style.display='none'; this.parentElement.classList.add('fallback-active');"></span>
+                <span class="logo-text"><span>BERI</span> software</span>
+            </a>
+            <nav>
+                <ul class="nav-links">
+                          <li class="dropdown">
+                        <a href="index.html">Services <i class="fas fa-chevron-down"></i></a>
+                        <div class="dropdown-menu">
+                        <a href="usermngt.html"><i class="fas fa-users"></i> User Management</a>
+                        <a href="dash.html"><i class="fas fa-chart-line"></i> Dashboard & Analytics</a>
+                        <a href="data.html"><i class="fas fa-database"></i> Data / Business Management</a>
+                        <a href="pos.html"><i class="fas fa-credit-card"></i> Payment & Transaction Management</a>
+                        <a href="sec.html"><i class="fas fa-shield-alt"></i> Security & System Control</a>
+                        </div>
+                    </li>
+                    <li><a href="index.html#about">About Us</a></li>
+                    
+                                    <li class="dropdown">
+                        <a href="index.html#projects">Projects <i class="fas fa-chevron-down"></i></a>
+                        <div class="dropdown-menu">
+                            <a href="project.html?filter=fintech"><i class="fas fa-university"></i> Fintech</a>
+                            <a href="project.html?filter=healthcare"><i class="fas fa-heartbeat"></i> Healthcare</a>
+                            <a href="project.html?filter=retail"><i class="fas fa-shopping-bag"></i> Retail</a>
+                            <a href="project.html?filter=industry"><i class="fas fa-industry"></i> Industry</a>
+                            <a href="project.html?filter=media"><i class="fas fa-film"></i> Media</a>
+                        </div>
+                    </li>
+                            <li class="dropdown">
+                        <a href="pricing.html">Pricing <i class="fas fa-chevron-down"></i></a>
+                        <div class="dropdown-menu">
+                            <a href="pricing.html#pricing-page"><i class="fas fa-box"></i> Packages</a>
+                            <a href="pricing.html#addons-section"><i class="fas fa-puzzle-piece"></i> Add-on Services</a>
+                            <a href="pricing.html#special-offers"><i class="fas fa-tags"></i> Special Offers</a>
+                            <a href="pricing.html#volume-discounts"><i class="fas fa-layer-group"></i> Volume Discounts</a>
+
+                        </div>
+                    </li>
+                    <li><a href="index.html#process">Process</a></li>
+                    <li><a href="index.html#contact">Contact</a></li>
+                </ul>
+                <button class="mobile-menu-btn"><i class="fas fa-bars"></i></button>
+            </nav>
+        </div>
+    </header>
+
+<!-- HERO SECTION - Updated for Dashboard & Analytics -->
+<section class="page-header">
+  <div class="container">
+    
+      <div class="page-header-right">
+      <div style="flex: 1;">
+        <h1 style="margin-bottom: 1.2rem;">See Your Business in Real Time. Make Smarter Decisions.</h1>
+        <div class="subhead">Beautiful, intuitive dashboards that show you exactly what's happening across every 
+            location—sales, inventory, employee performance, and trends—all in one place.</div>
+            <div class="pill-container">
+                <span class="pill">Live sales</span>
+                <span class="pill">Custom reports</span>
+                <span class="pill">Performance tracking </span>
+                <span class="pill">Inventory insights </span>
+                <span class="pill">Multi-store view</span>
+                <span class="pill">Export anywhere</span>
+            </div>
+            <a href="#contact" class="btn"><i class="fas fa-arrow-right"></i> Get started</a>
+      </div>
+      </div> 
+    </div>
+  </div>
+</section>
+
+<!-- Sticky tabs (Overview, Offerings, Case Studies, FAQ) -->
+<div class="sticky-tabs">
+    <div class="tabs-wrapper">
+        <button class="tab-link" onclick="document.getElementById('overview').scrollIntoView({behavior:'smooth'})">Overview</button>
+        <button class="tab-link" onclick="document.getElementById('offerings').scrollIntoView({behavior:'smooth'})">Offerings</button>
+        <button class="tab-link" onclick="document.getElementById('casestudy').scrollIntoView({behavior:'smooth'})">Case studies</button>
+        <button class="tab-link" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'})">FAQ</button>
+    </div>
+    <div><span style="color:var(--deep); font-weight:600;">BERI · Analytics</span></div>
+</div>
+<br><br>
+
+<!-- Overview section - Updated for Dashboard & Analytics -->
+<section id="overview" class="section container">
+    <div class="grid-2">
+        <div>
+            <h2>Data Without the Headache</h2>
+            <p style="font-size:1.2rem; color:#2A3A6B; margin: 30px 0;">Most POS systems give you data. BERI gives you clarity. Our dashboards transform complex transaction data into beautiful, actionable insights. See daily sales at a glance. Spot trends before they happen. Identify your top performers—products and people—in seconds. No spreadsheets required.</p>
+        </div>
+        <div class="icon-card" style="border-left-color: var(--teal);">
+            <i class="fas fa-chart-line"></i>
+            <h3 style="margin-bottom: 15px;">At a glance</h3>
+            <ul style="list-style-type: disc; padding-left: 20px;">
+                <li>50+ pre-built reports</li>
+                <li>Real-time data refresh (under 3 seconds)</li>
+                <li>Used by 1,500+ businesses globally</li>
+                <li>40% faster reporting than spreadsheets</li>
+            </ul>
+        </div>
+    </div>
+</section>
+<br><br>
+
+<!-- Offerings section - Updated for Dashboard & Analytics -->
+<section id="offerings" class="section-light" style="background: var(--light-bg);">
+    <div class="container">
+        <h2 class="section-title">Our Offerings</h2>
+        <p class="subhead" style="font-size:1.2rem; margin-bottom:3rem;">Everything You Need to Know. Nothing You Don't.</p>
+        <div class="offerings-grid">
+            <div class="offering-card"><h3>Live Sales Dashboard</h3><ul class="feature-list"><li>Current sales vs. yesterday</li><li>Transactions per hour</li><li>Average ticket size</li><li>Top selling items right now</li><li>Open tickets and tables</li><li>Cash drawer status</li></ul></div>
+            
+            <div class="offering-card"><h3>Performance Analytics</h3><ul class="feature-list"><li>Employee sales rankings</li><li>Conversion rates by staff</li><li>Product category performance</li><li>Best and worst selling items</li><li>Hourly, daily, weekly trends</li><li>Year-over-year comparisons</li></ul></div>
+            
+            <div class="offering-card"><h3>Inventory Intelligence</h3><ul class="feature-list"><li>Low stock alerts in real time</li><li>Reorder suggestions based on velocity</li><li>Dead stock identification</li><li>Inventory turnover rates</li><li>Profit margin per product</li><li>Supplier performance tracking</li></ul></div>
+            
+            <div class="offering-card"><h3>Customer Insights</h3><ul class="feature-list"><li>Repeat customer rate</li><li>Average spend per customer</li><li>New vs. returning customers</li><li>Loyalty program performance</li><li>Purchase patterns by time/date</li><li>Customer lifetime value</li></ul></div>
+            
+            <div class="offering-card"><h3>Multi-Location Comparison</h3><ul class="feature-list"><li>Sales ranking by location</li><li>Profit margin comparison</li><li>Labor cost percentage</li><li>Traffic vs. conversion</li><li>Best performing products per store</li><li>Regional trend analysis</li></ul></div>
+            
+            <div class="offering-card"><h3>Custom Reports Builder</h3><ul class="feature-list"><li>Drag-and-drop report builder</li><li>Choose any data fields</li><li>Add filters and date ranges</li><li>Save custom reports for reuse</li><li>Schedule automatic email delivery</li><li>Export to Excel, PDF, or CSV</li></ul></div>
+            
+            <div class="offering-card"><h3>Visual Dashboards</h3><ul class="feature-list"><li>Sales heatmaps by hour/day</li><li>Pie charts by category</li><li>Trend lines with forecasts</li><li>Bar charts for comparison</li><li>Geo maps for regional performance</li><li>Dark mode included</li></ul></div>
+            
+            <div class="offering-card"><h3>Mobile Analytics</h3><ul class="feature-list"><li>Full dashboards on phone and tablet</li><li>Push notifications for key metrics</li><li>Quick glance widgets</li><li>Share reports via WhatsApp or email</li><li>Approve exceptions on the go</li></ul></div>
+        </div>
+    </div>
+</section>
+
+<!-- Why BERI section - Updated for Dashboard & Analytics -->
+<section class="section container">
+    <h2 class="section-title">Why BERI Analytics?</h2>
+    <ul class="why-list">
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Real-time visibility – See transactions as they happen, not tomorrow</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Actionable insights – Know what's working and what's not</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Save hours weekly – No more manual spreadsheet work</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Spot problems fast – Alerts for unusual activity</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Find opportunities – Identify your best products and people</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Share easily – One-click reports for your team or investors</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Compare accurately – Like-for-like performance across locations</li>
+        <li><span style="color:var(--electric); font-weight:700;">✓</span> Forecast better – Spot trends before your competitors</li>
+    </ul>
+</section>
+
+<!-- Case Studies section - global clients (unchanged) -->
+<section id="casestudy" class="section-light" style="background: var(--light-bg);">
+    <div class="container">
+        <h2 class="section-title">Case Studies</h2>
+        <p class="subhead" style="font-size:1.2rem; margin-bottom:3rem;">Real results from global businesses using BERI POS.</p>
+        <div class="case-cards">
+            <div class="case-card">
+                <div class="case-image">
+                    <img src="zemen.webp" alt="Harrods POS case study" onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiMwYmM1YjAiLz48dGV4dCB4PSI0MCIgeT0iODAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTgiPkhhcnJvZHMsIExvbmRvbjwvdGV4dD48L3N2Zz4=';">
+                </div>
+                <div class="case-content">
+                    <h3>Zemen Bank</h3>
+                   
+                    <p>Delivered software solutions that improved operational efficiency 
+                        and supported modern digital banking services.</p>
+                    <a href="zemenbank.html" style="color:var(--coral); font-weight:600; display:flex; align-items:center; gap:5px;">View project <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <!-- Additional global case study -->
+            <div class="case-card">
+                <div class="case-image">
+                    <img src="abay.webp" alt="Shibuya restaurant chain" onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiNmZjZiNGEiLz48dGV4dCB4PSI0MCIgeT0iODAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTgiPlRva3lvIEZvb2QgQ2hhaW48L3RleHQ+PC9zdmc+';">
+                </div>
+                <div class="case-content">
+                    <h3>Abay Bank</h3>
+                    <p>Developed reliable technology solutions to 
+                        strengthen digital infrastructure and enhance service delivery.</p>
+                    <a href="abaybank.html" style="color:var(--coral); font-weight:600; display:flex; align-items:center; gap:5px;">View project <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="case-card">
+                <div class="case-image">
+                    <img src="deborah.jpg" alt="Dubai Mall deployment" onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiM0NDY2ZWUiLz48dGV4dCB4PSI0MCIgeT0iODAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTgiPkR1YmFpIE1hbGw8L3RleHQ+PC9zdmc+';">
+                </div>
+                <div class="case-content">
+                    <h3>Deborah Clinic</h3>
+                    <p>Transforming cardiac care through digital engagement: a comprehensive patient
+                        portal and telemedicine platform serving 200,000+ annual visits.</p>
+                    <a href="deborahclinic.html" style="color:var(--coral); font-weight:600; display:flex; align-items:center; gap:5px;">View project <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="case-card">
+                <div class="case-image">
+                    <img src="stylecar.jpg" alt="Dubai Mall deployment" onerror="this.onerror=null; this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTUwIiB2aWV3Qm94PSIwIDAgMjAwIDE1MCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxNTAiIGZpbGw9IiM0NDY2ZWUiLz48dGV4dCB4PSI0MCIgeT0iODAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMTgiPkR1YmFpIE1hbGw8L3RleHQ+PC9zdmc+';">
+                </div>
+                <div class="case-content">
+                    <h3>Style Cart</h3>
+                    <p>Built a modern e-commerce platform enabling 
+                        seamless shopping, secure payments, and efficient store management.</p>
+                    <a href="stylecart.html" style="color:var(--coral); font-weight:600; display:flex; align-items:center; gap:5px;">View project <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ section - Updated for Dashboard & Analytics -->
+<section id="faq" class="section container">
+    <h2 class="section-title">Questions? Answers.</h2>
+    <div style="margin: 2rem 0;">
+        <div class="faq-item open">
+            <div class="faq-question">1. Can I see sales from yesterday? Last month? Last year?</div>
+            <div class="faq-answer">Yes. All historical data is retained and accessible. Compare any date range—yesterday vs. same day last week, this month vs. last month, this year vs. last year. All with one click.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">2. How fast does data update?</div>
+            <div class="faq-answer">Dashboards refresh every 3 seconds for live views. For reports, data is real-time unless you choose a specific historical range.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">3. Can I create custom reports for my accountant?</div>
+            <div class="faq-answer">Absolutely. Our report builder lets you include exactly the fields your accountant needs. Export to Excel or PDF. You can even schedule automatic email delivery every month.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">4. What if I have stores in different time zones?</div>
+            <div class="faq-answer">No problem. You can view data in local store time or convert to a single time zone for consolidated reporting. Both options available.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">5. Can my regional managers see only their region?</div>
+            <div class="faq-answer">Yes. User permissions control exactly what each person sees. Regional managers see their assigned stores. Store managers see only their location. Owners see everything.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">6. Does it work on my phone?</div>
+            <div class="faq-answer">Yes. All dashboards are fully responsive and work on any device. Download our mobile app for push notifications and quick widgets.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">7. Can I get alerts for important events?</div>
+            <div class="faq-answer">Yes. Set custom alerts for low stock, high refunds, unusual transactions, sales targets reached, or any metric that matters to you. Get push notifications, SMS, or email.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-question">8. Can I compare performance between stores?</div>
+            <div class="faq-answer">Yes. Our multi-store comparison shows you rankings, ratios, and trends across all locations. Identify your best and worst performers instantly.</div>
+        </div>
+    </div>
+    <script>
+        // simple accordion
+        document.querySelectorAll('.faq-question').forEach(q => {
+            q.addEventListener('click', e => {
+                const item = q.closest('.faq-item');
+                item.classList.toggle('open');
+            });
+        });
+    </script>
+</section>
+
+<!-- CONTACT section (unchanged) -->
+   <section id="contact">
+        <div class="container">
+            <div class="contact-row">
+                <div class="contact-info-large">
+                    <h2>Let's build something extraordinary</h2>
+                    <p style="font-size:1.3rem;">Tell us about your challenge — we'll listen, then craft a solution.</p>
+                    <div class="contact-detail">
+                        <i class="fas fa-envelope"></i>
+                        <div><h4>beriwako56@gmail.com</h4><p>for general inquiries</p></div>
+                    </div>
+                    <div class="contact-detail">
+                        <i class="fas fa-phone-alt"></i>
+                        <div><h4>+251-97073-7441</h4><p>Text Only</p></div>
+                    </div>
+                </div>
+                <div class="contact-form-card">
+                    <form id="contactForm" action="https://api.web3forms.com/submit" method="POST">
+                        <input type="hidden" name="access_key" value="95c115a1-066c-4814-aaee-07e8a2587e1f">
+                        <input type="hidden" name="subject" value="BERI client inquiry">
+                        <div class="form-group">
+                            <label>Full name</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g., Alex Rivera" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Work email</label>
+                            <input type="email" name="email" class="form-control" placeholder="alex@company.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>I'm interested in...</label>
+                            <input type="text" name="interest" class="form-control" placeholder="e.g., new platform / redesign / payment solutions">
+                        </div>
+                        <div class="form-group">
+                            <label>Tell us about your goals</label>
+                            <textarea name="message" rows="4" class="form-control" required></textarea>
+                        </div>
+                        <button type="submit" class="btn" style="width:100%; background:var(--electric);">Send message</button>
+                        <p style="font-size:0.9rem; margin-top:20px;">✅ We reply within 1 business day.</p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div class="footer-logo-bottom">BERI<span> software</span></div>
+                    <p>Human‑centered, enterprise‑ready. Since 2020.</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Explore</h4>
+                    <a href="#home">Home</a>
+                    <a href="#about">About us</a>
+                    <a href="#projects">Projects</a>
+                    <a href="pricing.html">Pricing</a>
+                    <a href="#process">Methodology</a>
+                </div>
+                <div class="footer-links">
+                    <h4>Capabilities</h4>
+                    <a href="#">AI & automation</a>
+                    <a href="#">Cloud & DevOps</a>
+                    <a href="#">UX & product strategy</a>
+                    <a href="#">Legacy modernization</a>
+                </div>
+                <div class="footer-links">
+                    <h4>Legal</h4>
+                    <a href="#">Privacy</a>
+                    <a href="#">Terms</a>
+                    <a href="#">Security</a>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2026 BERI software, Inc. — innovation responsibly.</p>
+            </div>
+        </div>
+    </footer>
+
+
+ <!-- Thank you modal (hidden by default) -->
+    <div class="thankyou-overlay" id="thankyouModal">
+        <div class="thankyou-card">
+            <div class="thankyou-icon"><i class="fas fa-paper-plane"></i></div>
+            <h2>Message received!</h2>
+            <p>Thank you for reaching out <i class="fas fa-smile-wink"></i><br> Our team will contact you within 24h.</p>
+            <div class="specialist-badge"><i class="fas fa-headset"></i> dedicated specialist</div>
+            <button class="thankyou-close" id="closeThankyou"><i class="fas fa-check-circle"></i> Got it</button>
+        </div>
+    </div>
+
+<!-- JS for mobile menu, chatbot, a-->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // MOBILE MENU
+    const mobileBtn = document.querySelector('.mobile-menu-btn');
+    const navLinks = document.querySelector('.nav-links');
+
+    // toggle menu on hamburger click
+    if (mobileBtn && navLinks) {
+        mobileBtn.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+        });
+    }
+
+    // close menu when a link is clicked
+    const menuLinks = document.querySelectorAll('.nav-links a');
+    menuLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            if (navLinks.classList.contains('active')) {
+                navLinks.classList.remove('active');
+            }
+        });
+    });
+
+    // CONTACT FORM + THANK YOU MODAL
+    const form = document.getElementById('contactForm');
+    const modal = document.getElementById('thankyouModal');
+    const closeBtn = document.getElementById('closeThankyou');
+
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = new FormData(form);
+
+            try {
+                const resp = await fetch(form.action, {
+                    method: 'POST',
+                    body: data
+                });
+
+                const result = await resp.json();
+
+                if (result.success) {
+                    // show thank you modal (instead of alert)
+                    if (modal) modal.classList.add('show');
+                    form.reset();
+                } else {
+                    alert('❌ Send failed. Please email us directly.');
+                }
+
+            } catch {
+                alert('❌ Network issue. Try again or use hello@beri.software');
+            }
+        });
+    }
+
+    // close modal when clicking X / button
+    if (closeBtn && modal) {
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('show');
+        });
+        // optional: click outside to close
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('show');
+            }
+        });
+    }
+
+    // LOGO FALLBACK
+    const logoWrapper = document.querySelector('.logo-img-wrapper');
+    const logoImg = document.querySelector('.logo-img-wrapper img');
+
+    if (logoImg) {
+        logoImg.onerror = function () {
+            this.style.display = 'none';
+
+            const fallbackIcon = document.createElement('i');
+            fallbackIcon.className = 'fas fa-cube logo-icon-fallback';
+
+            logoWrapper.appendChild(fallbackIcon);
+        };
+    }
+
+    // TECH TABS
+    
+});
+</script>
+</body>
+</html>
